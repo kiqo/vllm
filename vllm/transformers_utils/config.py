@@ -7,7 +7,8 @@ import time
 from dataclasses import asdict
 from functools import cache, partial
 from pathlib import Path
-from typing import Any, Callable, Literal, Optional, TypeVar, Union
+from typing import (TYPE_CHECKING, Any, Callable, Literal, Optional, TypeVar,
+                    Union)
 
 import huggingface_hub
 from huggingface_hub import get_safetensors_metadata, hf_hub_download
@@ -18,11 +19,26 @@ from huggingface_hub.utils import (EntryNotFoundError, HfHubHTTPError,
                                    RepositoryNotFoundError,
                                    RevisionNotFoundError)
 from transformers import GenerationConfig, PretrainedConfig
-from transformers.models.auto.image_processing_auto import (
-    get_image_processor_config)
-from transformers.models.auto.modeling_auto import (
-    MODEL_FOR_CAUSAL_LM_MAPPING_NAMES)
-from transformers.models.auto.tokenization_auto import get_tokenizer_config
+
+from vllm.utils import LazyLoader
+
+if TYPE_CHECKING:
+    from transformers.models.auto.image_processing_auto import (
+        get_image_processor_config)
+    from transformers.models.auto.modeling_auto import (
+        MODEL_FOR_CAUSAL_LM_MAPPING_NAMES)
+    from transformers.models.auto.tokenization_auto import get_tokenizer_config
+else:
+    get_image_processor_config = LazyLoader(
+        "transformers.models.auto.image_processing_auto", globals(),
+        "get_image_processor_config")
+    MODEL_FOR_CAUSAL_LM_MAPPING_NAMES = LazyLoader(
+        "transformers.models.auto.modeling_auto", globals(),
+        "MODEL_FOR_CAUSAL_LM_MAPPING_NAMES")
+    get_tokenizer_config = LazyLoader(
+        "transformers.models.auto.tokenization_auto", globals(),
+        "get_tokenizer_config")
+
 from transformers.utils import CONFIG_NAME as HF_CONFIG_NAME
 
 from vllm import envs
