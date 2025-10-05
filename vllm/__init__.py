@@ -6,7 +6,14 @@
 # version library first.  Such assumption is critical for some customization.
 from .version import __version__, __version_tuple__  # isort:skip
 
+import logging
 import typing
+
+logging.basicConfig(format='%(asctime)s %(levelname)-8s %(message)s',
+                    level=logging.DEBUG,
+                    datefmt='%Y-%m-%d %H:%M:%S')
+logger = logging.getLogger(__name__)
+logger.info("Starting from vllm.__init__")
 
 # The environment variables override should be imported before any other
 # modules to ensure that the environment variables are set before any
@@ -26,6 +33,7 @@ MODULE_ATTRS = {
     "TextPrompt": ".inputs:TextPrompt",
     "TokensPrompt": ".inputs:TokensPrompt",
     "ModelRegistry": ".model_executor.models:ModelRegistry",
+    "BeamSearchParams": ".sampling_params:BeamSearchParams",
     "SamplingParams": ".sampling_params:SamplingParams",
     "PoolingParams": ".pooling_params:PoolingParams",
     "ClassificationOutput": ".outputs:ClassificationOutput",
@@ -55,7 +63,7 @@ if typing.TYPE_CHECKING:
                               RequestOutput, ScoringOutput,
                               ScoringRequestOutput)
     from vllm.pooling_params import PoolingParams
-    from vllm.sampling_params import SamplingParams
+    from vllm.sampling_params import BeamSearchParams, SamplingParams
 
     from ._bc_linter import bc_linter_include, bc_linter_skip
 else:
@@ -82,6 +90,7 @@ __all__ = [
     "PromptType",
     "TextPrompt",
     "TokensPrompt",
+    "BeamSearchParams",
     "SamplingParams",
     "RequestOutput",
     "CompletionOutput",
@@ -100,3 +109,8 @@ __all__ = [
     "initialize_ray_cluster",
     "PoolingParams",
 ]
+
+import logging
+
+logger = logging.getLogger(__name__)
+logger.info("finished from vllm.__init__")

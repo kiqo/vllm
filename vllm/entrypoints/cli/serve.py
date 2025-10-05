@@ -3,7 +3,7 @@
 
 import argparse
 import signal
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 import uvloop
 
@@ -15,16 +15,35 @@ from vllm.entrypoints.openai.api_server import (run_server, run_server_worker,
 from vllm.entrypoints.openai.cli_args import (make_arg_parser,
                                               validate_parsed_serve_args)
 from vllm.entrypoints.utils import VLLM_SUBCMD_PARSER_EPILOG
+from vllm.utils import LazyLoader
+
+if TYPE_CHECKING:
+    from vllm.v1.engine.core import EngineCoreProc
+    from vllm.v1.engine.utils import CoreEngineProcManager, launch_core_engines
+    from vllm.v1.executor.abstract import Executor
+    from vllm.v1.metrics.prometheus import setup_multiprocess_prometheus
+    from vllm.v1.utils import (APIServerProcessManager,
+                               wait_for_completion_or_failure)
+else:
+    # TODO: does this make it really faster?
+    EngineCoreProc = LazyLoader("vllm.v1.engine.core", globals(),
+                                "EngineCoreProc")
+    CoreEngineProcManager = LazyLoader("vllm.v1.engine.utils", globals(),
+                                       "CoreEngineProcManager")
+    launch_core_engines = LazyLoader("vllm.v1.engine.utils", globals(),
+                                     "launch_core_engines")
+    Executor = LazyLoader("vllm.v1.executor.abstract", globals(), "Executor")
+    setup_multiprocess_prometheus = LazyLoader(
+        "vllm.v1.metrics.prometheus", globals(),
+        "setup_multiprocess_prometheus")
+    APIServerProcessManager = LazyLoader("vllm.v1.utils", globals(),
+                                         "APIServerProcessManager")
+    wait_for_completion_or_failure = LazyLoader(
+        "vllm.v1.utils", globals(), "wait_for_completion_or_failure")
 from vllm.logger import init_logger
 from vllm.usage.usage_lib import UsageContext
 from vllm.utils import (FlexibleArgumentParser, decorate_logs, get_tcp_uri,
                         set_process_title)
-from vllm.v1.engine.core import EngineCoreProc
-from vllm.v1.engine.utils import CoreEngineProcManager, launch_core_engines
-from vllm.v1.executor.abstract import Executor
-from vllm.v1.metrics.prometheus import setup_multiprocess_prometheus
-from vllm.v1.utils import (APIServerProcessManager,
-                           wait_for_completion_or_failure)
 
 logger = init_logger(__name__)
 
@@ -118,7 +137,7 @@ def run_headless(args: argparse.Namespace):
         "Launching %d data parallel engine(s) in headless mode, "
         "with head node address %s.", local_engine_count, handshake_address)
 
-    # Create the engines.
+    # Create Polars version the engines.
     engine_manager = CoreEngineProcManager(
         target_fn=EngineCoreProc.run_engine_core,
         local_engine_count=local_engine_count,

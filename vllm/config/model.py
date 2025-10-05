@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+from vllm.logger import init_logger
+
+logger = init_logger(__name__)
+
+logger.info("Starting vllm.config.model")
 
 import hashlib
 import json
@@ -23,16 +28,27 @@ from vllm.config.scheduler import RunnerType
 from vllm.config.utils import assert_hashable, config, getattr_iter
 from vllm.logger import init_logger
 from vllm.platforms import current_platform
+
+logger.info("Start vllm.transformers_utils in model.py")  # TODO: about 400ms!
 from vllm.transformers_utils.config import (
     ConfigFormat, get_config, get_hf_image_processor_config,
     get_hf_text_config, get_pooling_config,
     get_sentence_transformer_tokenizer_config, is_encoder_decoder,
     is_interleaved, try_get_generation_config, try_get_safetensors_metadata,
     try_get_tokenizer_config, uses_mrope)
+
+logger.info("Start vllm.transformers_utils.runai_utils in model.py"
+            )  # TODO: about 200ms!
 from vllm.transformers_utils.runai_utils import (ObjectStorageModel,
                                                  is_runai_obj_uri)
+
+logger.info("Start vllm.transformers_utils.utils in model.py")
 from vllm.transformers_utils.utils import maybe_model_redirect
+
+logger.info("Start vllm.utils in model.py")
 from vllm.utils import LayerBlockType, LazyLoader, common_broadcastable_dtype
+
+logger.info("Finished vllm.utils in model.py")
 
 if TYPE_CHECKING:
     from transformers import PretrainedConfig
@@ -1947,3 +1963,6 @@ def _get_and_verify_max_len(
                     f"{msg} To allow overriding this maximum, set "
                     f"the env var VLLM_ALLOW_LONG_MAX_MODEL_LEN=1. {warning}")
     return int(max_model_len)
+
+
+logger.info(f"Finished importing {__name__}")

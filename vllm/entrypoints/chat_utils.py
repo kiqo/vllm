@@ -8,8 +8,8 @@ from collections import Counter, defaultdict, deque
 from collections.abc import Awaitable, Iterable
 from functools import cached_property, lru_cache, partial
 from pathlib import Path
-from typing import (Any, Callable, Generic, Literal, Optional, TypeVar, Union,
-                    cast)
+from typing import (TYPE_CHECKING, Any, Callable, Generic, Literal, Optional,
+                    TypeVar, Union, cast)
 
 import jinja2
 import jinja2.ext
@@ -37,24 +37,47 @@ from openai.types.responses import ResponseInputImageParam
 from openai_harmony import Message as OpenAIHarmonyMessage
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, TypeAdapter
-# yapf: enable
-from transformers import (PreTrainedTokenizer, PreTrainedTokenizerFast,
-                          ProcessorMixin)
 # pydantic needs the TypedDict from typing_extensions
 from typing_extensions import Required, TypeAlias, TypedDict
 
 from vllm.config import ModelConfig
 from vllm.logger import init_logger
-from vllm.model_executor.models import SupportsMultiModal
-from vllm.multimodal import (MULTIMODAL_REGISTRY, MultiModalDataDict,
-                             MultiModalUUIDDict)
-from vllm.multimodal.utils import MediaConnector
+from vllm.transformers_utils import (PreTrainedTokenizer,
+                                     PreTrainedTokenizerFast, ProcessorMixin)
+from vllm.utils import LazyLoader
+
+# yapf: enable
+
+
+
+logger = init_logger(__name__)
+logger.info("Starting vllm.model_executor.models")
+
+if TYPE_CHECKING:
+    from vllm.model_executor.models import SupportsMultiModal
+    logger.info("Starting vllm.model_executor.models")
+    from vllm.multimodal import MultiModalDataDict, MultiModalUUIDDict
+
+logger = init_logger(__name__)
+logger.info("Starting vllm.transformers_utils.chat_templates in chat_utils")
+
 # yapf: disable
 from vllm.transformers_utils.chat_templates import (
     get_chat_template_fallback_path)
+
 # yapf: enable
-from vllm.transformers_utils.processor import cached_get_processor
+logger.info("Starting vllm.transformers_utils.processor in chat_utils")
+
+if TYPE_CHECKING:
+    from vllm.transformers_utils.processor import cached_get_processor
+else:
+    cached_get_processor = LazyLoader(
+        "cached_get_processor", globals(),
+        "vllm.transformers_utils.processor.cached_get_processor")
+logger.info("Starting vllm.transformers_utils.tokenizer in chat_utils")
 from vllm.transformers_utils.tokenizer import AnyTokenizer, MistralTokenizer
+
+logger.info("Starting vllm.utils in chat_utils")
 from vllm.utils import random_uuid, supports_kw
 
 logger = init_logger(__name__)
@@ -627,11 +650,11 @@ class BaseMultiModalItemTracker(ABC, Generic[_T]):
         return self._model_config
 
     @cached_property
-    def model_cls(self) -> type[SupportsMultiModal]:
+    def model_cls(self) -> type["SupportsMultiModal"]:
         from vllm.model_executor.model_loader import get_model_cls
 
         model_cls = get_model_cls(self.model_config)
-        return cast(type[SupportsMultiModal], model_cls)
+        return cast(type["SupportsMultiModal"], model_cls)
 
     @property
     def allowed_local_media_path(self):
@@ -643,6 +666,8 @@ class BaseMultiModalItemTracker(ABC, Generic[_T]):
 
     @property
     def mm_registry(self):
+        # lazy-import
+        from vllm.multimodal import MULTIMODAL_REGISTRY
         return MULTIMODAL_REGISTRY
 
     @cached_property
@@ -672,7 +697,7 @@ class BaseMultiModalItemTracker(ABC, Generic[_T]):
 
         return self.model_cls.get_placeholder_str(modality, num_items)
 
-    def all_mm_uuids(self) -> Optional[MultiModalUUIDDict]:
+    def all_mm_uuids(self) -> Optional["MultiModalUUIDDict"]:
         if not self._items_by_modality:
             return None
         mm_uuids = {}
@@ -703,7 +728,7 @@ class BaseMultiModalItemTracker(ABC, Generic[_T]):
 
 
 class MultiModalItemTracker(BaseMultiModalItemTracker[object]):
-    def all_mm_data(self) -> Optional[MultiModalDataDict]:
+    def all_mm_data(self) -> Optional["MultiModalDataDict"]:
         if not self._items_by_modality:
             return None
         mm_inputs = {}
@@ -733,7 +758,7 @@ class MultiModalItemTracker(BaseMultiModalItemTracker[object]):
 
 
 class AsyncMultiModalItemTracker(BaseMultiModalItemTracker[Awaitable[object]]):
-    async def all_mm_data(self) -> Optional[MultiModalDataDict]:
+    async def all_mm_data(self) -> Optional["MultiModalDataDict"]:
         if not self._items_by_modality:
             return None
         mm_inputs = {}
@@ -1502,8 +1527,8 @@ def parse_chat_messages(
     content_format: _ChatTemplateContentFormat,
 ) -> tuple[
     list[ConversationMessage],
-    Optional[MultiModalDataDict],
-    Optional[MultiModalUUIDDict],
+    Optional["MultiModalDataDict"],
+    Optional["MultiModalUUIDDict"],
 ]:
     conversation: list[ConversationMessage] = []
     mm_tracker = MultiModalItemTracker(model_config, tokenizer)
@@ -1534,8 +1559,8 @@ def parse_chat_messages_futures(
     content_format: _ChatTemplateContentFormat,
 ) -> tuple[
     list[ConversationMessage],
-    Awaitable[Optional[MultiModalDataDict]],
-    Optional[MultiModalUUIDDict],
+    Awaitable[Optional["MultiModalDataDict"]],
+    Optional["MultiModalUUIDDict"],
 ]:
     conversation: list[ConversationMessage] = []
     mm_tracker = AsyncMultiModalItemTracker(model_config, tokenizer)

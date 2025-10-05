@@ -2,6 +2,11 @@
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
 # yapf: disable
+from vllm.logger import init_logger
+
+logger = init_logger(__name__)
+logger.info("Starting from vllm.engine.arg_utils")
+
 import argparse
 import copy
 import dataclasses
@@ -14,6 +19,7 @@ from typing import (TYPE_CHECKING, Annotated, Any, Callable, Dict, List,
                     Literal, Optional, Type, TypeVar, Union, cast, get_args,
                     get_origin)
 
+logger.info("Starting from huggingface_hub in vllm.engine.arg_utils")
 import huggingface_hub
 import regex as re
 import torch
@@ -21,6 +27,8 @@ from pydantic import TypeAdapter, ValidationError
 from typing_extensions import TypeIs, deprecated
 
 import vllm.envs as envs
+
+logger.info("Starting from vllm.config in vllm.engine.arg_utils")
 from vllm.config import (BlockSize, CacheConfig, CacheDType, CompilationConfig,
                          ConfigType, ConvertOption, DetailedTraceModules,
                          Device, DeviceConfig, DistributedExecutorBackend,
@@ -32,21 +40,41 @@ from vllm.config import (BlockSize, CacheConfig, CacheDType, CompilationConfig,
                          SchedulerConfig, SchedulerPolicy, SpeculativeConfig,
                          StructuredOutputsConfig, TaskOption, TokenizerMode,
                          VllmConfig, get_attr_docs)
+
+logger.info("Starting from vllm.config.multimodal in vllm.engine.arg_utils")
 from vllm.config.multimodal import MMCacheType, MultiModalConfig
+
+logger.info("Starting from vllm.config.parallel in vllm.engine.arg_utils")
 from vllm.config.parallel import ExpertPlacementStrategy
+
+logger.info("Starting from vllm.config.utils in vllm.engine.arg_utils")
 from vllm.config.utils import get_field
-from vllm.logger import init_logger
+
+logger.info("Starting from vllm.platforms in vllm.engine.arg_utils")
 from vllm.platforms import CpuArchEnum, current_platform
+
+logger.info("Starting from vllm.plugins in vllm.engine.arg_utils")
 from vllm.plugins import load_general_plugins
+
+logger.info("Starting from vllm.ray.lazy_utils in vllm.engine.arg_utils")
 from vllm.ray.lazy_utils import is_ray_initialized
+
+logger.info("Starting from vllm.reasoning in vllm.engine.arg_utils")
 from vllm.reasoning import ReasoningParserManager
+
+logger.info("Starting from vllm.test_utils in vllm.engine.arg_utils")
 from vllm.test_utils import MODEL_WEIGHTS_S3_BUCKET, MODELS_ON_S3
+
+logger.info("Starting from vllm.transformers_utils.config in vllm.engine.arg_utils")
 from vllm.transformers_utils.config import (get_model_path, is_interleaved,
                                             maybe_override_with_speculators)
+
+logger.info("Starting from vllm.transformers_utils.utils in vllm.engine.arg_utils")
 from vllm.transformers_utils.utils import check_gguf_file
 from vllm.utils import (FlexibleArgumentParser, GiB_bytes, get_ip,
                         is_in_ray_actor)
-from vllm.v1.sample.logits_processor import LogitsProcessor
+
+logger.info("Finished from vllm.v1.sample.logits_processor in vllm.engine.arg_utils")
 
 # yapf: enable
 
@@ -55,11 +83,13 @@ if TYPE_CHECKING:
     from vllm.model_executor.layers.quantization import QuantizationMethods
     from vllm.model_executor.model_loader import LoadFormats
     from vllm.usage.usage_lib import UsageContext
+    from vllm.v1.sample.logits_processor import LogitsProcessor
 else:
     ExecutorBase = Any
     QuantizationMethods = Any
     LoadFormats = Any
     UsageContext = Any
+    LogitsProcessor = Any
 
 logger = init_logger(__name__)
 
@@ -1786,3 +1816,6 @@ def human_readable_int(value):
 
     # Regular plain number.
     return int(value)
+
+
+logger.info("Finished from vllm.engine.arg_utils")

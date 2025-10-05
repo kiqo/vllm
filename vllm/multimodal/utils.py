@@ -2,9 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
 import asyncio
-import atexit
 from collections.abc import Iterable
-from concurrent.futures import ThreadPoolExecutor
 from itertools import groupby
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional, TypeVar, Union
@@ -36,9 +34,11 @@ else:
     MultiModalKwargsItems = Any
     MultiModalPlaceholderDict = Any
 
-global_thread_pool = ThreadPoolExecutor(
-    max_workers=envs.VLLM_MEDIA_LOADING_THREAD_COUNT)
-atexit.register(global_thread_pool.shutdown)
+# TODO: fix thread pool
+global_thread_pool = None
+# global_thread_pool = ThreadPoolExecutor(
+#     max_workers=envs.VLLM_MEDIA_LOADING_THREAD_COUNT)
+# atexit.register(global_thread_pool.shutdown)
 
 
 class MediaConnector:
@@ -62,6 +62,10 @@ class MediaConnector:
                                       from.
         """
         super().__init__()
+
+        # global_thread_pool = ThreadPoolExecutor(
+        #     max_workers=envs.VLLM_MEDIA_LOADING_THREAD_COUNT)
+        # atexit.register(global_thread_pool.shutdown)
 
         self.media_io_kwargs: dict[str, dict[
             str, Any]] = media_io_kwargs if media_io_kwargs else {}

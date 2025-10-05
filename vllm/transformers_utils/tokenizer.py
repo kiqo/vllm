@@ -10,24 +10,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional, Union
 
 import huggingface_hub
-from transformers import (AutoTokenizer, PreTrainedTokenizer,
-                          PreTrainedTokenizerFast)
 from typing_extensions import assert_never
 
 from vllm import envs
 from vllm.logger import init_logger
+# don't import from transformers directly so that module can be lazy-loaded
+from vllm.transformers_utils import (AutoTokenizer, MistralTokenizer,
+                                     PreTrainedTokenizer,
+                                     PreTrainedTokenizerFast)
 from vllm.transformers_utils.config import (
     get_sentence_transformer_tokenizer_config)
-from vllm.transformers_utils.tokenizers import MistralTokenizer
 from vllm.transformers_utils.utils import check_gguf_file
 
 if TYPE_CHECKING:
     from vllm.config import ModelConfig
-    from vllm.lora.request import LoRARequest
     from vllm.transformers_utils.tokenizer_base import TokenizerBase
 else:
     ModelConfig = Any
-    LoRARequest = Any
     TokenizerBase = Any
 
 logger = init_logger(__name__)

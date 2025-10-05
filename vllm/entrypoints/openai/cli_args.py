@@ -18,11 +18,19 @@ from pydantic.dataclasses import dataclass
 import vllm.envs as envs
 from vllm.config import config
 from vllm.engine.arg_utils import AsyncEngineArgs, optional_type
-from vllm.entrypoints.chat_utils import (ChatTemplateContentFormatOption,
-                                         validate_chat_template)
+from vllm.logger import init_logger
+
+logger = init_logger(__name__)
+logger.info("Starting vllm.entrypoints.chat_utils")
+
+from vllm.entrypoints.chat_utils import ChatTemplateContentFormatOption
 from vllm.entrypoints.constants import (H11_MAX_HEADER_COUNT_DEFAULT,
                                         H11_MAX_INCOMPLETE_EVENT_SIZE_DEFAULT)
+
+logger.info("Starting vllm.entrypoints.openai.serving_models")
 from vllm.entrypoints.openai.serving_models import LoRAModulePath
+
+logger.info("Starting vllm.entrypoints.openai.tool_parsers")
 from vllm.entrypoints.openai.tool_parsers import ToolParserManager
 from vllm.logger import init_logger
 from vllm.utils import FlexibleArgumentParser
@@ -269,6 +277,8 @@ def validate_parsed_serve_args(args: argparse.Namespace):
     """Quick checks for model serve args that raise prior to loading."""
     if hasattr(args, "subparser") and args.subparser != "serve":
         return
+
+    from vllm.entrypoints.chat_utils import validate_chat_template
 
     # Ensure that the chat template is valid; raises if it likely isn't
     validate_chat_template(args.chat_template)

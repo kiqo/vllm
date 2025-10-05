@@ -12,13 +12,22 @@ from typing import Any, Optional
 import numpy as np
 from tqdm import tqdm
 
+from vllm.logger import init_logger
+
+logger = init_logger(__name__)
+logger.info("Starting vllm.envs")
 import vllm.envs as envs
 from vllm.benchmarks.lib.utils import (convert_to_pytorch_benchmark_format,
                                        write_to_json)
-from vllm.engine.arg_utils import EngineArgs
-from vllm.inputs import PromptType
-from vllm.sampling_params import BeamSearchParams
 
+logger.info("Starting vllm.engine.arg_utils in latency")
+from vllm.engine.arg_utils import EngineArgs
+
+logger.info("Starting vllm.inputs in latency")
+from vllm.inputs import PromptType
+
+logger.info("Starting vllm.sampling_params in latency")
+logger.info("Finished latency")
 
 def save_to_pytorch_benchmark_format(args: argparse.Namespace,
                                      results: dict[str, Any]) -> None:
@@ -85,7 +94,7 @@ def main(args: argparse.Namespace):
     engine_args = EngineArgs.from_cli_args(args)
 
     # Lazy import to avoid importing LLM when the bench command is not selected.
-    from vllm import LLM, SamplingParams
+    from vllm import LLM, BeamSearchParams, SamplingParams
 
     # NOTE(woosuk): If the request cannot be processed in a single batch,
     # the engine will automatically process the request in multiple batches.

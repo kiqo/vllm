@@ -33,6 +33,7 @@ from PIL import Image
 from transformers import PreTrainedTokenizerBase
 from typing_extensions import deprecated
 
+from vllm.logger import init_logger
 from vllm.lora.request import LoRARequest
 from vllm.lora.utils import get_adapter_absolute_path
 from vllm.multimodal import MultiModalDataDict
@@ -40,26 +41,21 @@ from vllm.multimodal.image import convert_image_mode
 from vllm.transformers_utils.tokenizer import AnyTokenizer
 from vllm.utils import PlaceholderModule
 
-try:
-    from datasets import load_dataset
-except ImportError:
-    datasets = PlaceholderModule("datasets")
-    load_dataset = datasets.placeholder_attr("load_dataset")
+logger = init_logger(__name__)
+logger.info("Start pandas import")
 
 try:
     import pandas as pd
 except ImportError:
     pd = PlaceholderModule("pandas")
+logger.info("Start librosa import")
 
 try:
     import librosa
 except ImportError:
     librosa = PlaceholderModule("librosa")
 
-try:
-    from vllm.utils import FlexibleArgumentParser
-except ImportError:
-    from argparse import ArgumentParser as FlexibleArgumentParser
+from vllm.utils import FlexibleArgumentParser
 
 logger = logging.getLogger(__name__)
 
@@ -2014,6 +2010,13 @@ class HuggingFaceDataset(BenchmarkDataset):
 
     def load_data(self) -> None:
         """Load data from HuggingFace datasets."""
+        try:
+            # lazy-load datasets
+            from datasets import load_dataset
+        except ImportError:
+            datasets = PlaceholderModule("datasets")
+            load_dataset = datasets.placeholder_attr("load_dataset")
+
         self.data = load_dataset(
             self.dataset_path,
             name=self.dataset_subset,

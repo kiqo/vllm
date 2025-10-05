@@ -4,21 +4,22 @@
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Optional, Union, cast
 
-from transformers import (AutoFeatureExtractor, AutoImageProcessor,
-                          AutoProcessor, AutoVideoProcessor)
-from transformers.feature_extraction_utils import FeatureExtractionMixin
-from transformers.image_processing_utils import BaseImageProcessor
-from transformers.processing_utils import ProcessorMixin
-from transformers.video_processing_utils import BaseVideoProcessor
 from typing_extensions import TypeVar
 
 from vllm.utils import get_allowed_kwarg_only_overrides
 
 if TYPE_CHECKING:
+    # Lazy-load transformers imports
+    from transformers import (AutoFeatureExtractor, AutoImageProcessor,
+                              AutoVideoProcessor)
+    from transformers.image_processing_utils import BaseImageProcessor
+    from transformers.processing_utils import ProcessorMixin
+    from transformers.video_processing_utils import BaseVideoProcessor
+
     from vllm.config import ModelConfig
 
-_P = TypeVar("_P", bound=ProcessorMixin, default=ProcessorMixin)
-_V = TypeVar("_V", bound=BaseVideoProcessor, default=BaseVideoProcessor)
+_P = TypeVar("_P", bound="ProcessorMixin", default="ProcessorMixin")
+_V = TypeVar("_V", bound="BaseVideoProcessor", default="BaseVideoProcessor")
 
 
 class HashableDict(dict):
@@ -42,6 +43,7 @@ class HashableList(list):
 
 
 def _get_processor_factory_fn(processor_cls: Union[type, tuple[type, ...]]):
+    from transformers import AutoProcessor, ProcessorMixin
     if isinstance(processor_cls, tuple) or processor_cls == ProcessorMixin:
         return AutoProcessor.from_pretrained
     if hasattr(processor_cls, "from_pretrained"):
@@ -84,10 +86,14 @@ def get_processor(
     *args: Any,
     revision: Optional[str] = None,
     trust_remote_code: bool = False,
-    processor_cls: Union[type[_P], tuple[type[_P], ...]] = ProcessorMixin,
+    processor_cls: Union[type[_P], tuple[type[_P], ...]] = None,
     **kwargs: Any,
 ) -> _P:
     """Load a processor for the given model name via HuggingFace."""
+    from transformers import AutoProcessor, ProcessorMixin
+    if processor_cls is None:
+        processor_cls = ProcessorMixin
+
     if revision is None:
         revision = "main"
 
@@ -139,7 +145,7 @@ cached_get_processor = lru_cache(get_processor)
 
 def cached_processor_from_config(
     model_config: "ModelConfig",
-    processor_cls: Union[type[_P], tuple[type[_P], ...]] = ProcessorMixin,
+    processor_cls: Union[type[_P], tuple[type[_P], ...]] = None,
     **kwargs: Any,
 ) -> _P:
     return cached_get_processor(
@@ -161,6 +167,7 @@ def get_feature_extractor(
     """Load an audio feature extractor for the given model name 
     via HuggingFace."""
     try:
+        from transformers import AutoFeatureExtractor
         feature_extractor = AutoFeatureExtractor.from_pretrained(
             processor_name,
             *args,
@@ -181,6 +188,7 @@ def get_feature_extractor(
             raise RuntimeError(err_msg) from e
         else:
             raise e
+    from transformers.feature_extraction_utils import FeatureExtractionMixin
     return cast(FeatureExtractionMixin, feature_extractor)
 
 
@@ -195,7 +203,8 @@ def cached_feature_extractor_from_config(
         model_config.model,
         revision=model_config.revision,
         trust_remote_code=model_config.trust_remote_code,
-        **_merge_mm_kwargs(model_config, AutoFeatureExtractor, **kwargs),
+        **_merge_mm_kwargs(model_config, type["AutoFeatureExtractor"],
+                           **kwargs),
     )
 
 
@@ -208,6 +217,7 @@ def get_image_processor(
 ):
     """Load an image processor for the given model name via HuggingFace."""
     try:
+        from transformers import AutoImageProcessor
         processor = AutoImageProcessor.from_pretrained(
             processor_name,
             *args,
@@ -243,7 +253,7 @@ def cached_image_processor_from_config(
         model_config.model,
         revision=model_config.revision,
         trust_remote_code=model_config.trust_remote_code,
-        **_merge_mm_kwargs(model_config, AutoImageProcessor, **kwargs),
+        **_merge_mm_kwargs(model_config, type["AutoImageProcessor"], **kwargs),
     )
 
 

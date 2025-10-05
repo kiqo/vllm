@@ -8,15 +8,26 @@ import os
 from argparse import Namespace
 from typing import Any, Optional, Union
 
+from vllm.logger import init_logger
+
+logger = init_logger(__name__)
+logger.info("Starting fastapi")
 from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
+
+logger.info("Starting starlette")
 from starlette.background import BackgroundTask, BackgroundTasks
 
 from vllm.engine.arg_utils import EngineArgs
+
+logger.info("Starting openai.cli_args ")
 from vllm.entrypoints.openai.cli_args import make_arg_parser
+
+logger.info("Starting openai.protocol ")
 from vllm.entrypoints.openai.protocol import (ChatCompletionRequest,
                                               CompletionRequest)
-from vllm.logger import init_logger
+
+logger.info("Starting platform")
 from vllm.platforms import current_platform
 from vllm.utils import FlexibleArgumentParser
 

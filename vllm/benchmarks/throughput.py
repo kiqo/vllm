@@ -10,7 +10,13 @@ import time
 import warnings
 from typing import Any, Optional, Union
 
+from vllm.logger import init_logger
+
+logger = init_logger(__name__)
+logger.info("Start torch")
 import torch
+
+logger.info("Start uvloop")
 import uvloop
 from tqdm import tqdm
 from transformers import (AutoModelForCausalLM, AutoTokenizer,
@@ -31,6 +37,8 @@ from vllm.lora.request import LoRARequest
 from vllm.outputs import RequestOutput
 from vllm.sampling_params import BeamSearchParams
 from vllm.utils import merge_async_iterators
+
+logger.info("Finished throughput")
 
 
 def run_vllm(

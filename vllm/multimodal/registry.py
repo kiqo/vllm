@@ -12,20 +12,21 @@ from vllm.transformers_utils.tokenizer import (AnyTokenizer,
                                                cached_tokenizer_from_config)
 from vllm.utils import ClassRegistry
 
-from .cache import BaseMultiModalProcessorCache
-from .processing import (BaseMultiModalProcessor, BaseProcessingInfo,
-                         InputProcessingContext)
-from .profiling import (BaseDummyInputsBuilder, DummyDecoderData,
-                        DummyEncoderData, MultiModalProfiler)
-
 if TYPE_CHECKING:
     from vllm.config import ModelConfig
+
+    # vllm.multimodal instantiates MultiModalRegistry, therefore load modules here only for type-checking
+    from .cache import BaseMultiModalProcessorCache
+    from .processing import (BaseMultiModalProcessor, BaseProcessingInfo,
+                             InputProcessingContext)
+    from .profiling import (BaseDummyInputsBuilder, DummyDecoderData,
+                            DummyEncoderData, MultiModalProfiler)
 
 logger = init_logger(__name__)
 
 N = TypeVar("N", bound=type[nn.Module])
-_I = TypeVar("_I", bound=BaseProcessingInfo)
-_I_co = TypeVar("_I_co", bound=BaseProcessingInfo, covariant=True)
+_I = TypeVar("_I", bound=type["BaseProcessingInfo"])
+_I_co = TypeVar("_I_co", bound=type["BaseProcessingInfo"], covariant=True)
 
 
 class ProcessingInfoFactory(Protocol[_I_co]):
@@ -37,7 +38,7 @@ class ProcessingInfoFactory(Protocol[_I_co]):
 
     def __call__(
         self,
-        ctx: InputProcessingContext,
+        ctx: "InputProcessingContext",
     ) -> _I_co:
         ...
 
@@ -49,7 +50,7 @@ class DummyInputsBuilderFactory(Protocol[_I]):  # type: ignore[misc]
     instance from the context.
     """
 
-    def __call__(self, info: _I) -> BaseDummyInputsBuilder[_I]:
+    def __call__(self, info: _I) -> "BaseDummyInputsBuilder[_I]":
         ...
 
 
@@ -63,10 +64,10 @@ class MultiModalProcessorFactory(Protocol[_I]):  # type: ignore[misc]
     def __call__(
         self,
         info: _I,
-        dummy_inputs: BaseDummyInputsBuilder[_I],
+        dummy_inputs: "BaseDummyInputsBuilder[_I]",
         *,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
-    ) -> BaseMultiModalProcessor[_I]:
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
+    ) -> "BaseMultiModalProcessor[_I]":
         ...
 
 
@@ -78,9 +79,9 @@ class _ProcessorFactories(Generic[_I]):
 
     def build_processor(
         self,
-        ctx: InputProcessingContext,
+        ctx: "InputProcessingContext",
         *,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
     ):
         info = self.info(ctx)
         dummy_inputs_builder = self.dummy_inputs(info)
@@ -148,7 +149,7 @@ class MultiModalRegistry:
         self,
         model_config: "ModelConfig",
         *,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
     ) -> Mapping[str, int]:
         """
         Get the maximum number of tokens per data item from each modality based
@@ -175,7 +176,7 @@ class MultiModalRegistry:
         self,
         model_config: "ModelConfig",
         *,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
     ) -> Mapping[str, int]:
         """
         Get the maximum number of tokens per data item from each modality based
@@ -202,7 +203,7 @@ class MultiModalRegistry:
         self,
         model_config: "ModelConfig",
         *,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
     ) -> Mapping[str, int]:
         """
         Get the maximum number of multi-modal input instances for each modality
@@ -258,7 +259,8 @@ class MultiModalRegistry:
         self,
         model_config: "ModelConfig",
         tokenizer: Optional[AnyTokenizer] = None,
-    ) -> InputProcessingContext:
+    ) -> "InputProcessingContext":
+        from .processing import InputProcessingContext
         if tokenizer is None and not model_config.skip_tokenizer_init:
             tokenizer = cached_tokenizer_from_config(model_config)
         return InputProcessingContext(model_config, tokenizer)
@@ -268,7 +270,7 @@ class MultiModalRegistry:
         model_config: "ModelConfig",
         *,
         tokenizer: Optional[AnyTokenizer] = None,
-    ) -> BaseProcessingInfo:
+    ) -> "BaseProcessingInfo":
         model_cls = self._get_model_cls(model_config)
         factories = self._processor_factories[model_cls]
         ctx = self._create_processing_ctx(model_config, tokenizer)
@@ -279,8 +281,8 @@ class MultiModalRegistry:
         model_config: "ModelConfig",
         *,
         tokenizer: Optional[AnyTokenizer] = None,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
-    ) -> BaseMultiModalProcessor[BaseProcessingInfo]:
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
+    ) -> "BaseMultiModalProcessor[BaseProcessingInfo]":
         """
         Create a multi-modal processor for a specific model and tokenizer.
         """
@@ -300,8 +302,8 @@ class MultiModalRegistry:
         seq_len: int,
         mm_counts: Optional[Mapping[str, int]] = None,
         *,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
-    ) -> DummyDecoderData:
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
+    ) -> "DummyDecoderData":
         """
         Create dummy data for profiling the memory usage of a model.
 
@@ -333,8 +335,8 @@ class MultiModalRegistry:
         seq_len: int,
         mm_counts: Optional[Mapping[str, int]] = None,
         *,
-        cache: Optional[BaseMultiModalProcessorCache] = None,
-    ) -> DummyEncoderData:
+        cache: Optional["BaseMultiModalProcessorCache"] = None,
+    ) -> "DummyEncoderData":
         """
         Create dummy data for profiling the memory usage of a model.
 

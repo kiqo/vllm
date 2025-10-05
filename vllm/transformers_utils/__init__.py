@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+from typing import TYPE_CHECKING
 
 from vllm import envs
+from vllm.utils import LazyLoader
 
 if envs.VLLM_USE_MODELSCOPE:
     try:
@@ -22,3 +24,20 @@ if envs.VLLM_USE_MODELSCOPE:
         raise ImportError(
             "Please install modelscope>=1.18.1 via "
             "`pip install modelscope>=1.18.1` to use ModelScope.") from err
+
+if TYPE_CHECKING:
+    import transformers
+    from transformers import (AutoTokenizer, MistralTokenizer,
+                              PreTrainedTokenizer, PreTrainedTokenizerFast,
+                              ProcessorMixin)
+else:
+    AutoTokenizer = LazyLoader("AutoTokenizer", globals(), "transformers")
+    AutoTokenizer = LazyLoader("AutoTokenizer", globals(), "transformers")
+    MistralTokenizer = LazyLoader("MistralTokenizer", globals(),
+                                  "transformers")
+    PreTrainedTokenizer = LazyLoader("PreTrainedTokenizer", globals(),
+                                     "transformers")
+    PreTrainedTokenizerFast = LazyLoader("PreTrainedTokenizerFast", globals(),
+                                         "transformers")
+    ProcessorMixin = LazyLoader("ProcessorMixin", globals(), "transformers")
+    transformers = LazyLoader("transformers", globals(), "transformers")

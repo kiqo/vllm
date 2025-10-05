@@ -18,26 +18,28 @@ from huggingface_hub.utils import (EntryNotFoundError, HfHubHTTPError,
                                    LocalEntryNotFoundError,
                                    RepositoryNotFoundError,
                                    RevisionNotFoundError)
-from transformers import GenerationConfig, PretrainedConfig
 
 from vllm.utils import LazyLoader
 
 if TYPE_CHECKING:
+    from transformers import GenerationConfig, PretrainedConfig
     from transformers.models.auto.image_processing_auto import (
         get_image_processor_config)
     from transformers.models.auto.modeling_auto import (
         MODEL_FOR_CAUSAL_LM_MAPPING_NAMES)
     from transformers.models.auto.tokenization_auto import get_tokenizer_config
 else:
+    from transformers import (GenerationConfig,  # TODO FIX THIS?
+                              PretrainedConfig)
     get_image_processor_config = LazyLoader(
-        "transformers.models.auto.image_processing_auto", globals(),
-        "get_image_processor_config")
+        "get_image_processor_config", globals(),
+        "transformers.models.auto.image_processing_auto")
     MODEL_FOR_CAUSAL_LM_MAPPING_NAMES = LazyLoader(
-        "transformers.models.auto.modeling_auto", globals(),
-        "MODEL_FOR_CAUSAL_LM_MAPPING_NAMES")
+        "MODEL_FOR_CAUSAL_LM_MAPPING_NAMES", globals(),
+        "transformers.models.auto.modeling_auto")
     get_tokenizer_config = LazyLoader(
-        "transformers.models.auto.tokenization_auto", globals(),
-        "get_tokenizer_config")
+        "get_tokenizer_config", globals(),
+        "transformers.models.auto.tokenization_auto")
 
 from transformers.utils import CONFIG_NAME as HF_CONFIG_NAME
 
@@ -733,11 +735,11 @@ def get_pooling_config(model: str,
 
     Args:
         model: The name of the Hugging Face model.
-        revision: The specific version of the model to use. 
+        revision: The specific version of the model to use.
             Defaults to 'main'.
 
     Returns:
-        A dictionary containing the pooling type and whether 
+        A dictionary containing the pooling type and whether
             normalization is used, or None if no pooling configuration is found.
     """
 
